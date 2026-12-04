@@ -1,0 +1,69 @@
+#!/bin/sh
+# Hämtar ändringar i dotfiles från GitHub, men tar bara in dem om varje ny commit är signerad med en av dina
+# nycklar och du har sett ändringarna. Ersätter chezmoi update, som tar in och lägger ut allt direkt.
+#
+#   dotfiles-pull           hämta, kontrollera, visa, fråga, ta in (fast-forward), sedan chezmoi diff
+#   dotfiles-pull --check   bara hämta och kontrollera, ändra ingenting
+#
+# Kräver git 2.34 eller senare och en lista över tillåtna nycklar utanför repot (se ALLOWED nedan). Listan får
+# aldrig ligga i det publika repot: då kan den som tar över GitHub-kontot lägga till sin egen nyckel.
+set -eu
+
+DIR=${DOTFILES_DIR:-$HOME/.local/share/chezmoi}
+BRANCH=${DOTFILES_BRANCH:-main}
+ALLOWED=${DOTFILES_ALLOWED_SIGNERS:-$HOME/.config/git/allowed_signers}
+# Filer som kör kod eller styr vad chezmoi gör: ändringar här visas extra tydligt
+FARLIGA='(^|/)(\.chezmoi\.[a-z]+\.tmpl|\.chezmoiexternal\.[a-z]+|\.chezmoiscripts/|run_[^/]*|\.install-[^/]*|\.chezmoitemplates/|dot_gitconfig|dot_config/git/)'
+
+fel() { echo "dotfiles-pull: $1" >&2; exit 1; }
+
+[ -s "$ALLOWED" ] || fel "hittar ingen lista över tillåtna nycklar i $ALLOWED"
+cd "$DIR" || fel "hittar inte $DIR"
+[ -z "$(git status --porcelain)" ] || fel "det finns ändringar som inte är committade i $DIR. Committa eller spara undan dem först."
+
+git fetch --quiet origin "$BRANCH"
+NY="origin/$BRANCH"
+if [ "$(git rev-parse HEAD)" = "$(git rev-parse "$NY")" ]; then
+  echo "Inget nytt på $NY."
+  exit 0
+fi
+git merge-base --is-ancestor HEAD "$NY" ||
+  fel "$NY går inte att ta in som fast-forward: historiken har skrivits om eller du har lokala commits. Undersök innan du gör något."
+
+# Varje ny commit ska vara signerad av någon i ALLOWED
+osignerade=""
+for c in $(git rev-list --reverse "HEAD..$NY"); do
+  if ! git -c gpg.ssh.allowedSignersFile="$ALLOWED" verify-commit "$c" >/dev/null 2>&1; then
+    osignerade="$osignerade $c"
+  fi
+done
+if [ -n "$osignerade" ]; then
+  echo "STOPP: de här commitsen är inte signerade med en tillåten nyckel:" >&2
+  for c in $osignerade; do git log -1 --format='  %h %an %ad %s' --date=short "$c" >&2; done
+  echo "Tar inte in något. Har du inte gjort dem själv: kontrollera GitHub-kontot." >&2
+  exit 1
+fi
+
+antal=$(git rev-list --count "HEAD..$NY")
+echo "$antal nya commits på $NY, alla signerade med en tillåten nyckel:"
+git log --format='  %h %ad %s' --date=short "HEAD..$NY"
+farliga=$(git diff --name-only "HEAD..$NY" | grep -E "$FARLIGA" || true)
+if [ -n "$farliga" ]; then
+  echo
+  echo "OBS: ändringar i filer som kör kod eller styr chezmoi:"
+  printf '  %s\n' $farliga
+fi
+
+[ "${1:-}" = "--check" ] && exit 0
+
+echo
+printf 'Visa hela diffen? [J/n] '
+read -r svar
+case "$svar" in n | N) ;; *) git diff "HEAD..$NY" ;; esac
+
+printf 'Ta in ändringarna (fast-forward)? [j/N] '
+read -r svar
+case "$svar" in j | J | y | Y) ;; *) echo "Inget ändrat."; exit 0 ;; esac
+git merge --ff-only --quiet "$NY"
+echo "Klart. Kör chezmoi diff och sedan chezmoi apply."
+

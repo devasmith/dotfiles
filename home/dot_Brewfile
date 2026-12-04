@@ -2,6 +2,8 @@
 # Linux (dnf) equivalents live in run_once_00-install-packages.sh.tmpl.
 
 # CLI
+brew "age"
+brew "age-plugin-se"
 brew "atuin"
 brew "bash-language-server"
 brew "btop"

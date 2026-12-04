@@ -4,6 +4,8 @@
 {{ if ne .chezmoi.os "linux" }}
 # Sway/Wayland desktop
 .bliss-tux.jpeg
+.config/age
+.config/age/**
 .config/environment.d
 .config/foot
 .config/kanshi

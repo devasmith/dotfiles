@@ -11,3 +11,5 @@ fetch/
 *.swp
 .vscode
 *~
+
+**/.claude/.cc-writes/

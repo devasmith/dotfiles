@@ -1,95 +1,121 @@
-[push]
-  default = simple
-  autoSetupRemote = true
 [core]
   excludesfile = ~/.gitignore
   pager = delta
-[credential]
-	helper = cache --timeout 3600
-[alias]
-  create-pull-request = !sh -c 'stash pull-request $0'
-  pr = !sh -c 'stash-browse -p $0'
-  lg1 = log --graph --abbrev-commit --decorate --date=relative --format=format:'%C(bold blue)%h%C(reset) - %C(bold green)(%ar)%C(reset) %C(white)%s%C(reset) %C(dim white)- %an%C(reset)%C(bold yellow)%d%C(reset)' --all
-  lg2 = log --graph --abbrev-commit --decorate --format=format:'%C(bold blue)%h%C(reset) - %C(bold cyan)%aD%C(reset) %C(bold green)(%ar)%C(reset)%C(bold yellow)%d%C(reset)%n''          %C(white)%s%C(reset) %C(dim white)- %an%C(reset)' --all
-  lg = !"git lg1"
-  lg3 = log --pretty=format:"%h%x09%an%x09%ad%x09%s"
-  meld = "!f() { git difftool -d  $1 $2; }; f"
-  st = status
-  ci = commit
-  co = checkout
-  p = pull
-  trackpush = "!git push --set-upstream origin `git symbolic-ref --short HEAD`"
-  sync = "!git pull && sync_server"
-  rb = "!f() { git fetch origin \"$1\" && git rebase FETCH_HEAD;}; f"
+[init]
+  defaultBranch = main
+[push]
+  autoSetupRemote = true
 [pull]
   rebase = true
-[interactive]
-  diffFilter = delta --color-only
-[delta]
-  features = side-by-side line-numbers decorations
-  syntax-theme = Dracula
-  plus-style = syntax "#003800"
-  minus-style = syntax "#3f0001"
-[delta "decorations"]
-  commit-decoration-style = bold yellow box ul
-  file-style = bold yellow ul
-  file-decoration-style = none
-  hunk-header-decoration-style = cyan box ul
-[delta "line-numbers"]
-  line-numbers-left-style = cyan
-  line-numbers-right-style = cyan
-  line-numbers-minus-style = 124
-  line-numbers-plus-style = 28
+[fetch]
+  prune = true
+[rebase]
+  autoStash = true
+[commit]
+  # Diffen under meddelandet i editorn, så att du ser vad du committar
+  verbose = true
+[branch]
+  sort = -committerdate
+[tag]
+  sort = version:refname
+[credential]
+  helper = cache --timeout 3600
+
 [diff]
-  tool = nvimdiff 
+  # Bättre diffar när kod flyttas eller block liknar varandra
+  algorithm = histogram
+  colorMoved = default
+  colorMovedWS = allow-indentation-change
+  renames = true
+  tool = nvimdiff
 [difftool]
   prompt = false
 [difftool "nvimdiff"]
   cmd = nvim -d "$LOCAL" "$REMOTE"
 [merge]
+  # Konfliktmarkeringar visar också hur det såg ut innan båda sidor ändrade
+  conflictStyle = zdiff3
   tool = nvimdiff
 [mergetool "nvimdiff"]
   layout = "(LOCAL,BASE,REMOTE)/MERGED"
   cmd = nvim -d "$LOCAL" "$BASE" "$REMOTE" "$MERGED" -c "wincmd J"
+[rerere]
+  # Kom ihåg hur en konflikt löstes, så att samma konflikt löses av sig själv nästa gång
+  enabled = true
+
+[interactive]
+  diffFilter = delta --color-only
+[delta]
+  # En kolumn som standard: läsbart även i smala fönster. Sida vid sida: git dsbs, eller delta -s
+  features = line-numbers decorations dracula
+  navigate = true
+  dark = true
+  syntax-theme = Dracula
+# Draculas palett (draculatheme.com): bakgrund #282a36, rad #44475a, kommentar #6272a4, grön #50fa7b,
+# röd #ff5555, lila #bd93f9, cyan #8be9fd, gul #f1fa8c, rosa #ff79c6. Bakgrunderna för tillagt och borttaget
+# är grön och röd blandade med bakgrunden, så att syntaxfärgerna syns ovanpå.
+[delta "dracula"]
+  minus-style = syntax "#4b2b35"
+  minus-emph-style = syntax "#7a3040"
+  plus-style = syntax "#2b4038"
+  plus-emph-style = syntax "#2f6a48"
+  minus-empty-line-marker-style = normal "#4b2b35"
+  plus-empty-line-marker-style = normal "#2b4038"
+  whitespace-error-style = "#ff79c6" reverse
+  zero-style = syntax
+  blame-palette = "#282a36 #343746 #44475a"
+  # Flyttad kod (diff.colorMoved): lila och cyan bakgrund i stället för borttaget och tillagt
+  map-styles = bold purple => syntax "#3d3456", bold cyan => syntax "#2b4652", bold blue => syntax "#33395a", bold yellow => syntax "#45472f"
+[delta "decorations"]
+  commit-style = bold "#f1fa8c"
+  commit-decoration-style = "#f1fa8c" ol
+  file-style = bold "#bd93f9"
+  file-decoration-style = "#bd93f9" ul
+  hunk-header-style = line-number syntax
+  hunk-header-line-number-style = "#8be9fd"
+  hunk-header-decoration-style = "#6272a4" box
+[delta "line-numbers"]
+  line-numbers-left-style = "#6272a4"
+  line-numbers-right-style = "#6272a4"
+  line-numbers-zero-style = "#6272a4"
+  line-numbers-minus-style = "#ff5555"
+  line-numbers-plus-style = "#50fa7b"
+
+[gpg "ssh"]
+  # Listan över tillåtna signeringsnycklar, utanför repot (signeringen slås på per repo)
+  allowedSignersFile = ~/.config/git/allowed_signers
+
+[alias]
+  st = status
+  ci = commit
+  co = checkout
+  p = pull
+  lg = lg1
+  lg1 = log --graph --abbrev-commit --decorate --date=relative --format=format:'%C(bold blue)%h%C(reset) - %C(bold green)(%ar)%C(reset) %C(white)%s%C(reset) %C(dim white)- %an%C(reset)%C(bold yellow)%d%C(reset)' --all
+  lg2 = log --graph --abbrev-commit --decorate --format=format:'%C(bold blue)%h%C(reset) - %C(bold cyan)%aD%C(reset) %C(bold green)(%ar)%C(reset)%C(bold yellow)%d%C(reset)%n''          %C(white)%s%C(reset) %C(dim white)- %an%C(reset)' --all
+  lg3 = log --pretty=format:"%h%x09%an%x09%ad%x09%s"
+  # Diff sida vid sida, för breda fönster
+  dsbs = -c delta.side-by-side=true diff
+  # Vem som signerade de senaste commitsen
+  sig = log --format='%h %G? %GS %s' -10
+  meld = "!f() { git difftool -d $1 $2; }; f"
+  trackpush = "!git push --set-upstream origin $(git symbolic-ref --short HEAD)"
+  rb = "!f() { git fetch origin \"$1\" && git rebase FETCH_HEAD; }; f"
+
 [color]
   ui = auto
 [color "branch"]
   current = cyan bold reverse
   local = white
-  plain =
   remote = cyan
-[color "diff"]
-  commit =
-  func = cyan
-  plain =
-  whitespace = magenta reverse
-  meta = white
-  frag = cyan bold reverse
-  old = red
-  new = green
-[color "grep"]
-  context =
-  filename =
-  function =
-  linenumber = white
-  match =
-  selected =
-  separator =
-[color "interactive"]
-  error =
-  header =
-  help =
-  prompt =
 [color "status"]
   added = green
   changed = yellow
-  header =
-  localBranch =
-  nobranch =
   remoteBranch = cyan bold
   unmerged = magenta bold reverse
   untracked = red
   updated = green bold
+
 [includeIf "gitdir:~/workspace/"]
   path = ~/.git-personal.conf
 [includeIf "gitdir:~/vimwiki/"]

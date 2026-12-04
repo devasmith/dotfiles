@@ -1,1 +1,1 @@
-{{- (protonPassJSON (printf "pass://%s/%s" .ssh.config.share .ssh.config.item)).item.content.note -}}
+{{ template "pass" dict "master" .pass.master "namn" "ssh_config" }}

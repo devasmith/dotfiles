@@ -1,0 +1,2 @@
+{{- $m := (protonPassJSON .master).item.content.note | fromJson -}}
+{{- protonPass (index $m .namn) -}}

@@ -1,2 +1,2 @@
-{{- $key := index .ssh.key .chezmoi.os -}}
-{{- (protonPassJSON (printf "pass://%s/%s" $key.share $key.item)).item.content.content.SshKey.private_key -}}
+{{- $m := (protonPassJSON .pass.master).item.content.note | fromJson -}}
+{{- (protonPassJSON (index $m (printf "ssh_key_%s" .chezmoi.os))).item.content.content.SshKey.private_key -}}

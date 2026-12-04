@@ -21,7 +21,8 @@ chezmoi execute-template < ~/.local/share/chezmoi/.chezmoi.toml.tmpl > ~/.config
 ```
 
 ### 3. Install and log in to Proton Pass
-The install script needs `curl` and `jq`. Later chezmoi runs call it automatically through a hook.
+The install script needs `curl` and `jq`. Run it once on a new machine; chezmoi does not run it (on macOS,
+Homebrew's pass-cli replaces it later).
 ```bash
 ~/.local/share/chezmoi/.install-pass-cli.sh
 pass-cli login
@@ -32,6 +33,26 @@ pass-cli login
 chezmoi diff
 chezmoi apply
 ```
+
+### 5. Commit signing
+Commits to this repo are signed with an SSH key. Add the public key to GitHub as a signing key, and to
+`~/.config/git/allowed_signers` (kept outside this repo, so nobody can add a key through GitHub):
+```bash
+git -C ~/.local/share/chezmoi config gpg.format ssh
+git -C ~/.local/share/chezmoi config user.signingkey ~/.ssh/<signing key>.pub
+git -C ~/.local/share/chezmoi config commit.gpgsign true
+printf '%s namespaces="git" %s\n' "$(git -C ~/.local/share/chezmoi config user.email)" \
+  "$(cut -d' ' -f1,2 ~/.ssh/<signing key>.pub)" >> ~/.config/git/allowed_signers
+```
+On macOS the key lives in Secretive; `git-signera` signs through Secretive's agent:
+```bash
+git -C ~/.local/share/chezmoi config gpg.ssh.program ~/.local/bin/git-signera
+```
+
+## Updating
+Use `dotfiles-pull` instead of `chezmoi update`: it only fast-forwards to commits signed by a key in
+`~/.config/git/allowed_signers`, and lists changes to scripts and chezmoi config before merging.
+`dotfiles-pull --check` only fetches and verifies.
 
 ## OS-specific files
 `home/.chezmoiignore` selects files and scripts per OS.
@@ -52,14 +73,20 @@ chezmoi apply
 - `run_onchange_02-darwin-defaults.sh` sets system preferences with `defaults`; log out to apply the keyboard
   settings
 
+## Secrets from Proton Pass
+Templates look up files in Proton Pass through a master item, referenced by ID in `home/.chezmoidata.toml`.
+The master item maps names to `pass://` URIs; `home/.chezmoitemplates/pass` fetches one by name:
+```
+{{ template "pass" dict "master" .pass.master "namn" "<name>" }}
+```
+
 ## SSH keys
-Each OS has its own SSH key, stored as an SSH key item in Proton Pass. The share and item IDs live in
-`home/.chezmoidata.toml` under `ssh.key.<os>`. Both machines deploy the key as `~/.ssh/id_ed25519`, so the shared
-`~/.ssh/config` works everywhere.
+Each OS has its own SSH key, stored as an SSH key item in Proton Pass and listed in the master item as
+`ssh_key_<os>`. Both machines deploy the key as `~/.ssh/id_ed25519`, so the shared `~/.ssh/config` works
+everywhere.
 
 To add a key for a new machine:
 ```bash
 pass-cli item create ssh-key generate --share-id '<share id>' --title "ssh-key-<machine>" --key-type ed25519 --comment "<machine>"
-pass-cli item list --share-id '<share id>' | grep ssh-key-<machine>
 ```
-Then add the share and item ID to `home/.chezmoidata.toml` and the public key to GitHub and servers.
+Then add it to the master item, and the public key to GitHub and servers.

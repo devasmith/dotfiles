@@ -66,4 +66,3 @@ read -r svar
 case "$svar" in j | J | y | Y) ;; *) echo "Inget ändrat."; exit 0 ;; esac
 git merge --ff-only --quiet "$NY"
 echo "Klart. Kör chezmoi diff och sedan chezmoi apply."
-

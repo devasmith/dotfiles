@@ -27,9 +27,10 @@ VERSION=$(echo "$VERSIONS" | jq -r '.passCliVersions.version')
 URL=$(echo "$VERSIONS" | jq -r ".passCliVersions.urls.$OS.$ARCH.url")
 SHA256=$(echo "$VERSIONS" | jq -r ".passCliVersions.urls.$OS.$ARCH.hash")
 
-curl -fsSL "$URL" -o /tmp/pass-cli
-echo "$SHA256  /tmp/pass-cli" | $SHA256SUM --check - || exit 1
+TMP=$(mktemp)
+curl -fsSL "$URL" -o "$TMP"
+echo "$SHA256  $TMP" | $SHA256SUM --check - || { rm -f "$TMP"; exit 1; }
 
-chmod +x /tmp/pass-cli
+chmod +x "$TMP"
 mkdir -p ~/.local/bin
-mv /tmp/pass-cli ~/.local/bin/pass-cli
+mv "$TMP" ~/.local/bin/pass-cli

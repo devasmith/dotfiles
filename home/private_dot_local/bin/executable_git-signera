@@ -1,0 +1,3 @@
+#!/bin/sh
+# git signerar och kontrollerar med nycklar i Secretive: ssh-keygen -Y via Secretives agent (gpg.ssh.program)
+SSH_AUTH_SOCK="$HOME/Library/Containers/com.maxgoedjen.Secretive.SecretAgent/Data/socket.ssh" exec ssh-keygen "$@"

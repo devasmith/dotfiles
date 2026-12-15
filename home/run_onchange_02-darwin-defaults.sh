@@ -50,6 +50,11 @@ find "$HOME/Library/CloudStorage" -xdev -name .Trash -prune -o -name .DS_Store -
 defaults write com.apple.desktopservices DSDontWriteNetworkStores -bool true
 defaults write com.apple.desktopservices DSDontWriteUSBStores -bool true
 
+# macOS 27.3: hide the Visual Support (accessibility) item in the menu bar and its Live Activity
+# its Live Activity and the fallback menu bar icon. Takes effect after a restart.
+defaults write com.apple.liveactivitiesd AppAuthorizationRecords -dict-add com.apple.accessibility.AXVisualSupportAgent -int 0
+defaults -currentHost write com.apple.accessibility.AXVisualSupportAgent "NSStatusItem VisibleCC Item-0" -bool false
+
 # --- Dock / Spaces ---
 defaults write com.apple.dock autohide -bool true
 defaults write com.apple.dock show-recents -bool false
